@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Services;
+
+use Exception;
+use Illuminate\Support\Facades\Http;
+
+class CbirService
+{
+    public function extractFeatures(string $filePath, string $fileName): array
+    {
+        $url = config('services.cbir.url') . '/extract';
+
+        $response = Http::timeout(30)
+            ->attach('image', file_get_contents($filePath), $fileName)
+            ->post($url);
+
+        if ($response->failed()) {
+            throw new Exception('Server Python menolak gambar: ' . $response->json('message'));
+        }
+
+        $features = $response->json('features');
+
+        if (!is_array($features) || count($features) !== 512) {
+            throw new Exception('Jumlah fitur dari Python tidak sama dengan 512.');
+        }
+
+        return $features;
+    }
+}
